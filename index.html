@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>瑞云启明 | 王阳明故居叙事导览</title>
+    <meta
+      name="description"
+      content="以家、城、国三幕叙事串联王阳明故居、余姚古城与一生行迹的沉浸式叙事导览网页。"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./data-scenes.js"></script>
+    <script defer src="./data-city.js"></script>
+    <script defer src="./data-timeline.js"></script>
+    <script defer src="./data-knowledge.js"></script>
+    <script defer src="./three-stage.js"></script>
+    <script defer src="./main.js"></script>
+  </head>
+  <body>
+    <div class="app-shell" id="appShell" data-view="intro">
+      <section class="intro-view" id="introView" aria-labelledby="introTitle">
+        <div class="intro-view__wash"></div>
+        <div class="intro-view__grain"></div>
+
+        <div class="intro-view__content">
+          <p class="eyebrow">余姚王阳明故居叙事性导览网页</p>
+          <h1 id="introTitle">瑞云启明</h1>
+          <p class="intro-view__subtitle">从门内家风，到天地万里</p>
+          <p class="intro-view__lede">
+            以固定叙事画面展开浏览，在一幕一景之间，追随王阳明由童年起点走向知行万里的精神路径。
+          </p>
+
+          <div class="intro-view__actions">
+            <button class="solid-button" id="enterNarrative">进入导览</button>
+          </div>
+
+          <div class="intro-view__quote">
+            <small>序章</small>
+            <strong>读书学圣贤，非徒为功名也。</strong>
+          </div>
+        </div>
+
+        <div class="intro-view__ornament" aria-hidden="true">
+          <div class="intro-view__moon"></div>
+          <div class="intro-view__mountain intro-view__mountain--far"></div>
+          <div class="intro-view__mountain intro-view__mountain--mid"></div>
+          <div class="intro-view__seal">知行合一</div>
+        </div>
+      </section>
+
+      <section class="narrative-view" id="narrativeView" aria-labelledby="sceneTitle" hidden>
+        <header class="topbar" id="topbar">
+          <a class="brand" href="#top" aria-label="返回封面">
+            <span class="brand__mark">瑞</span>
+            <span class="brand__text">
+              <strong>瑞云启明</strong>
+              <small>王阳明故居叙事导览</small>
+            </span>
+          </a>
+
+          <nav class="topbar__nav" aria-label="篇章导航">
+            <button class="nav-pill is-active" data-chapter="home">家</button>
+            <button class="nav-pill" data-chapter="city">城</button>
+            <button class="nav-pill" data-chapter="nation">国</button>
+          </nav>
+
+          <div class="topbar__actions">
+            <button class="ghost-button" data-panel="scene">画卷</button>
+            <button class="ghost-button" data-panel="city">风物</button>
+            <button class="ghost-button" data-panel="timeline">行迹</button>
+            <button class="ghost-button" data-panel="mind">心学</button>
+            <button class="ghost-button" data-panel="knowledge">知识</button>
+            <button class="ghost-button" id="guideToggle">导览</button>
+            <button class="ghost-button" id="viewToggle">视角</button>
+            <button class="ghost-button" id="audioToggle">环境音</button>
+            <button class="ghost-button" id="backToIntro">封面</button>
+          </div>
+        </header>
+
+        <main class="stage-view" id="sceneStage">
+          <div class="stage-view__chapter">
+            <span class="stage-view__chapter-chip" id="sceneChapter"></span>
+            <span class="stage-view__chapter-era" id="sceneEra"></span>
+          </div>
+
+          <div class="stage-view__canvas" id="sceneVisual" aria-label="叙事画面主视区">
+            <div class="scene-stage__wash"></div>
+            <div class="scene-stage__frame"></div>
+            <div class="scene-stage__scenery" aria-hidden="true">
+              <div class="scene-layer scene-layer--far"></div>
+              <div class="scene-layer scene-layer--mid"></div>
+              <div class="scene-layer scene-layer--near"></div>
+            </div>
+
+            <div class="floating-annotations" id="floatingAnnotations"></div>
+          </div>
+
+          <div class="gesture-hint" id="gestureHint" aria-hidden="true">
+            点击空白切换 · 滚轮切换 · 横向拖动切换
+          </div>
+        </main>
+      </section>
+
+      <aside class="overlay-panel" id="overlayPanel" hidden>
+        <button class="overlay-panel__backdrop" id="overlayBackdrop" aria-label="关闭面板"></button>
+
+        <section class="overlay-panel__sheet" aria-labelledby="overlayTitle">
+          <div class="overlay-panel__header">
+            <div>
+              <p class="eyebrow" id="overlayLabel">画卷</p>
+              <h2 id="overlayTitle">叙事目录</h2>
+            </div>
+            <button class="ghost-button" id="overlayClose">收起</button>
+          </div>
+
+          <div class="overlay-panel__layout">
+            <div class="overlay-list" id="overlayList"></div>
+
+            <article class="overlay-card">
+              <p class="eyebrow" id="overlayItemLabel"></p>
+              <h3 id="overlayItemTitle"></h3>
+              <p class="overlay-card__description" id="overlayItemDescription"></p>
+              <div class="tag-list" id="overlayTags"></div>
+              <ul class="detail-list" id="overlayPoints"></ul>
+              <div class="overlay-visual" id="overlayVisual"></div>
+            </article>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>
