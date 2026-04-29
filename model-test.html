@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GLB 模型测试</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        overflow: hidden;
+        background: #1a1410;
+      }
+      #canvas {
+        display: block; 
+        width: 100vw;
+        height: 100vh;
+      }
+      .controls {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 12px;
+        padding: 16px 24px;
+        background: rgba(30, 22, 18, 0.85);
+        backdrop-filter: blur(8px);
+        border-radius: 12px;
+        border: 1px solid rgba(200, 170, 130, 0.2);
+        z-index: 100;
+      }
+      .controls button {
+        padding: 10px 20px;
+        background: rgba(200, 170, 130, 0.15);
+        border: 1px solid rgba(200, 170, 130, 0.3);
+        border-radius: 8px;
+        color: #e8dcc8;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .controls button:hover {
+        background: rgba(200, 170, 130, 0.3);
+      }
+      .controls button.active {
+        background: rgba(200, 170, 130, 0.4);
+        border-color: rgba(200, 170, 130, 0.6);
+      }
+      .loading {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #e8dcc8;
+        font-size: 16px;
+        z-index: 200;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="loading" id="loading">正在加载模型...</div>
+    <canvas id="canvas"></canvas>
+    <div class="controls" id="controls" style="display: none;"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.js"></script>
+    
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const canvas = document.getElementById("canvas");
+      const loadingEl = document.getElementById("loading");
+      const controlsEl = document.getElementById("controls");
+
+      const models = [
+        { name: "house-interior", label: "室内房屋", src: "./assets/models/house-interior.glb" },
+        { name: "house", label: "30m故居", src: "./assets/models/高压故居.glb" },
+        { name: "guju", label: "故居", src: "./assets/models/GJ_new.glb" },
+      ];
+      
+      const USE_MESHOPT = true;
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.04;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#1a1410");
+
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(2, 1.5, 3);
+
+      const ambientLight = new THREE.AmbientLight("#f0ddbf", 0.94);
+      scene.add(ambientLight);
+
+      const hemisphereLight = new THREE.HemisphereLight("#f8ead1", "#241813", 1.08);
+      scene.add(hemisphereLight);
+
+      const keyLight = new THREE.DirectionalLight("#ffd8a0", 1.48);
+      keyLight.position.set(4.2, 6.6, 4.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight("#7a948b", 0.66);
+      rimLight.position.set(-4.6, 4.1, -3.6);
+      scene.add(rimLight);
+
+      const floorGeometry = new THREE.CircleGeometry(5, 72);
+      const floorMaterial = new THREE.MeshStandardMaterial({
+        color: new THREE.Color("#281812"),
+        roughness: 0.95,
+        metalness: 0.04,
+      });
+      const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.06;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const loader = new GLTFLoader();
+      if (USE_MESHOPT && typeof MeshoptDecoder !== 'undefined') {
+        loader.setMeshoptDecoder(MeshoptDecoder);
+      }
+      
+      const orbitControls = new OrbitControls(camera, renderer.domElement);
+      orbitControls.enableDamping = true;
+      orbitControls.dampingFactor = 0.05;
+      orbitControls.target.set(0, 0.5, 0);
+
+      let currentModel = null;
+      const modelCache = new Map();
+
+      async function loadModel(src) {
+        if (modelCache.has(src)) {
+          return modelCache.get(src).clone();
+        }
+        const gltf = await loader.loadAsync(src);
+        modelCache.set(src, gltf.scene);
+        return gltf.scene.clone();
+      }
+
+      async function showModel(modelConfig) {
+        if (currentModel) {
+          scene.remove(currentModel);
+        }
+
+        loadingEl.style.display = "block";
+
+        try {
+          const model = await loadModel(modelConfig.src);
+
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const scale = 2 / maxDim;
+          model.scale.setScalar(scale);
+
+          box.setFromObject(model);
+          box.getCenter(center);
+          model.position.sub(center);
+          model.position.y = 0;
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+
+          scene.add(model);
+          currentModel = model;
+
+          orbitControls.target.set(0, size.y * scale * 0.3, 0);
+          orbitControls.update();
+        } catch (error) {
+          console.error("加载模型失败:", error);
+        }
+
+        loadingEl.style.display = "none";
+      }
+
+      function createButtons() {
+        models.forEach((model) => {
+          const btn = document.createElement("button");
+          btn.textContent = model.label;
+          btn.addEventListener("click", () => {
+            showModel(model);
+          });
+          controlsEl.appendChild(btn);
+        });
+        controlsEl.style.display = "flex";
+      }
+
+      function handleResize() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+      }
+
+      window.addEventListener("resize", handleResize);
+      handleResize();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        orbitControls.update();
+        renderer.render(scene, camera);
+      }
+
+      createButtons();
+      showModel(models[0]);
+      animate();
+    </script>
+  </body>
+</html>
